@@ -196,8 +196,11 @@ export default function Dashboard() {
         // no status-based filtering at all, just project/person/status/search below
       } else if (bucket === 'activas') {
         // IPA + Pendiente Revisión + Me deben/Prelada together: everything
-        // that is alive, leaving out only Largo Plazo and Rutinas.
+        // that is alive, leaving out Largo Plazo, Rutinas and tasks still postponed.
         if (t.status_id === LARGO_PLAZO_STATUS_ID || t.status_id === RUTINA_STATUS_ID) return false
+        // Postponed tasks stay out of Activas until their date arrives (then
+        // reconcilePostponedTasks returns them to Ejecutar).
+        if (t.status_id === 6 && t.postponed_until && t.postponed_until > new Date().toISOString().slice(0, 10)) return false
       } else if (bucket === 'meDeben') {
         if (!belongsToMeDeben(t)) return false
       } else if (bucket === 'revision') {
