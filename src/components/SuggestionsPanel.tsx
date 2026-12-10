@@ -10,7 +10,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export default function SuggestionsPanel() {
   const navigate = useNavigate()
-  const { projects, people } = useLookups()
+  const { projects, people, reload: reloadLookups } = useLookups()
   const { notifyError } = useFeedback()
   const { push: pushUndo } = useUndo()
   const [items, setItems] = useState<Suggestion[]>([])
@@ -41,22 +41,33 @@ export default function SuggestionsPanel() {
     return list.find((x) => norm(x.name) === h)?.id ?? list.find((x) => norm(x.name).includes(h) || h.includes(norm(x.name)))?.id ?? ''
   }
 
-  const accept = (s: Suggestion) => {
+  // Responsable por defecto: la persona que menciona la sugerencia. Si no esta en la
+  // lista de responsables se agrega, para que quede disponible tambien despues.
+  const resolvePerson = async (hint: string | null) => {
+    const found = match(people, hint)
+    if (found || !hint || !hint.trim()) return found
+    const { data, error } = await supabase.from('people').insert({ name: hint.trim() }).select().single()
+    if (error || !data) return ''
+    reloadLookups()
+    return (data as { id: string }).id
+  }
+
+  const accept = async (s: Suggestion) => {
     const link = s.web_link ? `\nCorreo: ${s.web_link}` : ''
     const origin = s.direction === 'sent' ? `Enviado a ${s.counterpart ?? ''}` : `De ${s.counterpart ?? ''}`
-    navigate('/new', {
-      state: {
-        suggestionId: s.id,
-        prefill: {
-          title: s.title,
-          comment: [s.comment, `${origin}. Asunto: ${s.subject ?? ''}${link}`].filter(Boolean).join('\n'),
-          due_date: s.suggested_due,
-          priority_id: s.suggested_priority ?? undefined,
-          project_id: match(projects, s.suggested_project),
-          responsible_id: match(people, s.suggested_person),
-        },
+    const responsible_id = await resolvePerson(s.suggested_person)
+    const payload = {
+      suggestionId: s.id,
+      prefill: {
+        title: s.title,
+        comment: [s.comment, `${origin}. Asunto: ${s.subject ?? ''}${link}`].filter(Boolean).join('\n'),
+        due_date: s.suggested_due,
+        priority_id: s.suggested_priority ?? undefined,
+        project_id: match(projects, s.suggested_project),
+        responsible_id,
       },
-    })
+    }
+    navigate('/new', { state: payload })
   }
 
   const dismiss = async (s: Suggestion) => {
