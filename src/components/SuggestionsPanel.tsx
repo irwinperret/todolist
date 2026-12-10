@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLookups } from '../lib/useLookups'
 import { useFeedback } from '../lib/FeedbackContext'
-import { loadPendingSuggestions, scanSuggestions, setSuggestionStatus, type Suggestion } from '../lib/suggestions'
+import { loadPendingSuggestions, setSuggestionStatus, type Suggestion } from '../lib/suggestions'
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
 
@@ -22,11 +22,10 @@ export default function SuggestionsPanel() {
     setBusy(true)
     setNote(null)
     try {
-      const r = await scanSuggestions(14)
-      await reload()
+      const list = await loadPendingSuggestions()
+      setItems(list)
       setOpen(true)
-      const more = r.remaining > 0 ? ` Quedan ${r.remaining} correos por revisar: toca "Buscar ahora" otra vez.` : ''
-      setNote((r.added > 0 ? `${r.added} sugerencia(s) nueva(s) en los últimos 14 días.` : 'No hay sugerencias nuevas en los últimos 14 días.') + more)
+      setNote(list.length > 0 ? `${list.length} sugerencia(s) pendiente(s).` : 'No hay sugerencias pendientes. Pídele a Claude que revise tu correo.')
     } catch (e) {
       notifyError((e as Error).message)
     }
@@ -69,7 +68,7 @@ export default function SuggestionsPanel() {
           💡 Sugerencias del correo{items.length > 0 ? ` (${items.length})` : ''} {open ? '▲' : '▼'}
         </button>
         <button type="button" onClick={scan} disabled={busy} className="text-xs border border-sky-300 bg-white text-sky-800 rounded-full px-3 py-1 disabled:opacity-50">
-          {busy ? 'Revisando...' : 'Buscar ahora'}
+          {busy ? 'Actualizando...' : 'Actualizar'}
         </button>
       </div>
       {note && <p className="text-xs text-sky-800 mt-1">{note}</p>}
