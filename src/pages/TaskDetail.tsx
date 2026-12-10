@@ -20,6 +20,7 @@ export default function TaskDetail() {
   const { push: pushUndo } = useUndo()
   const location = useLocation()
   const fromMeetingId = (location.state as { fromMeetingId?: string } | null)?.fromMeetingId
+  const suggestion = location.state as { suggestionId?: string; prefill?: Partial<TaskScore> } | null
   const returnTo = fromMeetingId ? `/meetings/${fromMeetingId}` : '/'
   const { projects, people, statuses, priorities, reload: reloadLookups } = useLookups()
 
@@ -36,6 +37,7 @@ export default function TaskDetail() {
     location: '',
     comment: '',
     due_date: null,
+    ...(isNew && suggestion?.prefill ? Object.fromEntries(Object.entries(suggestion.prefill).filter(([, v]) => v !== undefined && v !== null && v !== '')) : {}),
   })
   const [showMore, setShowMore] = useState(!isNew)
   const [photos, setPhotos] = useState<TaskPhoto[]>([])
@@ -324,6 +326,7 @@ export default function TaskDetail() {
       setSaving(false)
       if (error) return notifyError(error.message)
       draftIdRef.current = null
+      if (suggestion?.suggestionId) await supabase.from('task_suggestions').update({ status: 'accepted' }).eq('id', suggestion.suggestionId)
       navigate(`/task/${data.id}`, { replace: true })
     } else {
       const { data: prevRow } = await supabase.from('tasks').select('*').eq('id', id).single()

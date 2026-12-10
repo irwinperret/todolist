@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useLookups } from '../lib/useLookups'
+import { useFeedback } from '../lib/FeedbackContext'
+import { loadPendingSuggestions, scanSuggestions, setSuggestionStatus, type Suggestion } from '../lib/suggestions'
+
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+
+export default function SuggestionsPanel() {
+  const navigate = useNavigate()
+  const { projects, people } = useLookups()
+  const { notifyError } = useFeedback()
+  const [items, setItems] = useState<Suggestion[]>([])
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+
+  const reload = async () => setItems(await loadPendingSuggestions())
+  useEffect(() => { reload() }, [])
+
+  const scan = async () => {
+    setBusy(true)
+    setNote(null)
+    try {
+      const r = await scanSuggestions(14)
+      await reload()
+      setOpen(true)
+      const more = r.remaining > 0 ? ` Quedan ${r.remaining} correos por revisar: toca "Buscar ahora" otra vez.` : ''
+      setNote((r.added > 0 ? `${r.added} sugerencia(s) nueva(s) en los últimos 14 días.` : 'No hay sugerencias nuevas en los últimos 14 días.') + more)
+    } catch (e) {
+      notifyError((e as Error).message)
+    }
+    setBusy(false)
+  }
+
+  const match = <T extends { id: string; name: string }>(list: T[], hint: string | null) => {
+    if (!hint) return ''
+    const h = norm(hint)
+    return list.find((x) => norm(x.name) === h)?.id ?? list.find((x) => norm(x.name).includes(h) || h.includes(norm(x.name)))?.id ?? ''
+  }
+
+  const accept = (s: Suggestion) => {
+    const link = s.web_link ? `\nCorreo: ${s.web_link}` : ''
+    const origin = s.direction === 'sent' ? `Enviado a ${s.counterpart ?? ''}` : `De ${s.counterpart ?? ''}`
+    navigate('/new', {
+      state: {
+        suggestionId: s.id,
+        prefill: {
+          title: s.title,
+          comment: [s.comment, `${origin}. Asunto: ${s.subject ?? ''}${link}`].filter(Boolean).join('\n'),
+          due_date: s.suggested_due,
+          priority_id: s.suggested_priority ?? undefined,
+          project_id: match(projects, s.suggested_project),
+          responsible_id: match(people, s.suggested_person),
+        },
+      },
+    })
+  }
+
+  const dismiss = async (s: Suggestion) => {
+    setItems((l) => l.filter((x) => x.id !== s.id))
+    await setSuggestionStatus(s.id, 'dismissed')
+  }
+
+  return (
+    <div className="border border-sky-200 bg-sky-50 rounded-xl p-3">
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => setOpen((v) => !v)} className="flex-1 text-left text-sm font-medium text-sky-900">
+          💡 Sugerencias del correo{items.length > 0 ? ` (${items.length})` : ''} {open ? '▲' : '▼'}
+        </button>
+        <button type="button" onClick={scan} disabled={busy} className="text-xs border border-sky-300 bg-white text-sky-800 rounded-full px-3 py-1 disabled:opacity-50">
+          {busy ? 'Revisando...' : 'Buscar ahora'}
+        </button>
+      </div>
+      {note && <p className="text-xs text-sky-800 mt-1">{note}</p>}
+      {open && (
+        <div className="mt-2 space-y-2">
+          {items.length === 0 && <p className="text-xs text-gray-500">No hay sugerencias pendientes.</p>}
+          {items.map((s) => (
+            <div key={s.id} className="bg-white border border-sky-100 rounded-lg p-2.5">
+              <p className="text-sm text-gray-900">{s.title}</p>
+              <p className="text-xs text-gray-500 mt-0.5 break-words">
+                {s.direction === 'sent' ? '↗ Enviado a' : '↙ De'} {s.counterpart || '—'} · {s.subject || '(sin asunto)'}
+                {s.received_at ? ` · ${new Date(s.received_at).toLocaleDateString('es', { day: 'numeric', month: 'short' })}` : ''}
+              </p>
+              {s.comment && <p className="text-xs text-gray-600 mt-0.5">{s.comment}</p>}
+              <div className="flex items-center gap-2 mt-2">
+                <button type="button" onClick={() => accept(s)} className="text-xs bg-gray-900 text-white rounded-full px-3 py-1">Agregar</button>
+                <button type="button" onClick={() => dismiss(s)} className="text-xs border border-gray-300 text-gray-600 rounded-full px-3 py-1">Descartar</button>
+                {s.web_link && (
+                  <a href={s.web_link} target="_blank" rel="noopener noreferrer" className="text-xs text-sky-700 underline ml-auto">Ver correo</a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

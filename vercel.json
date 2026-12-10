@@ -8,6 +8,9 @@
   "functions": {
     "api/excel-sync.ts": {
       "maxDuration": 60
+    },
+    "api/suggestions-scan.ts": {
+      "maxDuration": 60
     }
   }
 }
