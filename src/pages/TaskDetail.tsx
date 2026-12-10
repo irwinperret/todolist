@@ -39,7 +39,7 @@ export default function TaskDetail() {
     due_date: null,
     ...(isNew && suggestion?.prefill ? Object.fromEntries(Object.entries(suggestion.prefill).filter(([, v]) => v !== undefined && v !== null && v !== '')) : {}),
   })
-  const [showMore, setShowMore] = useState(!isNew)
+  const [showMore, setShowMore] = useState(!isNew || !!suggestion?.prefill)
   const [photos, setPhotos] = useState<TaskPhoto[]>([])
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLookups } from '../lib/useLookups'
 import { useFeedback } from '../lib/FeedbackContext'
+import { assertOk, useUndo } from '../lib/useUndo'
+import { supabase } from '../lib/supabase'
 import { loadPendingSuggestions, setSuggestionStatus, type Suggestion } from '../lib/suggestions'
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
@@ -10,6 +12,7 @@ export default function SuggestionsPanel() {
   const navigate = useNavigate()
   const { projects, people } = useLookups()
   const { notifyError } = useFeedback()
+  const { push: pushUndo } = useUndo()
   const [items, setItems] = useState<Suggestion[]>([])
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -59,6 +62,10 @@ export default function SuggestionsPanel() {
   const dismiss = async (s: Suggestion) => {
     setItems((l) => l.filter((x) => x.id !== s.id))
     await setSuggestionStatus(s.id, 'dismissed')
+    pushUndo(`Descartar sugerencia "${s.title.slice(0, 30)}"`, async () => {
+      assertOk(await supabase.from('task_suggestions').update({ status: 'pending' }).eq('id', s.id))
+      await reload()
+    })
   }
 
   return (
