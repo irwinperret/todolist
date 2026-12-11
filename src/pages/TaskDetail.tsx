@@ -9,6 +9,7 @@ import FreedTasksModal from '../components/FreedTasksModal'
 import { useFeedback } from '../lib/FeedbackContext'
 import { assertOk, useUndo } from '../lib/useUndo'
 import InlinePicker from '../components/InlinePicker'
+import MeetingLinkCard from '../components/MeetingLinkCard'
 
 type DependencyLite = TaskLite & { resolved_at: string | null }
 
@@ -635,6 +636,8 @@ export default function TaskDetail() {
       <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3"><p className="font-medium text-gray-900">Fotos</p><div className="flex gap-2 flex-wrap">{photos.map((p) => <img key={p.id} src={photoUrls[p.id]} className="w-20 h-20 object-cover rounded-lg border border-gray-200" />)}<label className="w-20 h-20 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-lg text-gray-400 text-2xl cursor-pointer">+<input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) handlePhotoUpload(file) }} /></label></div></div>
 
       {!isNew && <>
+
+      <MeetingLinkCard taskId={id!} title={task.title ?? ''} comment={task.comment ?? null} statusId={task.status_id} />
 
       <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3"><p className="font-medium text-gray-900">Dependencias</p><div><p className="text-xs text-gray-500 mb-1">Esta tarea depende de:</p>{dependsOn.length === 0 && <p className="text-sm text-gray-400">Ninguna</p>}<div className="space-y-1">{dependsOn.map((t) => <div key={t.id} className={`flex items-center justify-between text-sm border-l-2 pl-2 py-1 ${t.resolved_at ? 'border-green-300' : 'border-orange-300'}`}><Link to={`/task/${t.id}`} className={`truncate ${t.resolved_at ? 'text-green-700 line-through' : 'text-gray-800'}`}>{t.resolved_at ? '✓ ' : ''}{t.title}</Link><button onClick={() => removeDependency(t.id)} className="text-xs text-gray-400 shrink-0 ml-2">Quitar</button></div>)}</div></div><div className="relative"><input type="text" placeholder="Buscar o elegir tarea para agregar como dependencia..." value={depSearch} onFocus={() => searchDependencyCandidates(depSearch)} onChange={(e) => searchDependencyCandidates(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" />{depSearching && <p className="text-xs text-gray-400 mt-1">Buscando...</p>}{depResults.length > 0 && <div className="border border-gray-200 rounded-lg mt-1 divide-y divide-gray-100 bg-white">{depResults.map((t) => <button key={t.id} onClick={() => addDependency(t.id, t.status_id)} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50">{t.title}</button>)}</div>}</div>{blocks.length > 0 && <div><p className="text-xs text-gray-500 mb-1">Esta tarea bloquea a:</p><div className="space-y-1">{blocks.map((t) => <Link key={t.id} to={`/task/${t.id}`} className={`block text-sm border-l-2 pl-2 py-1 truncate ${t.resolved_at ? 'border-green-300 text-green-700 line-through' : 'border-red-300 text-gray-800'}`}>{t.resolved_at ? '✓ ' : ''}{t.title}</Link>)}</div></div>}</div>
 
