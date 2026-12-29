@@ -173,11 +173,23 @@ async function askClaude(items: Item[], today: string, projects: string[], peopl
     .map((e) => ({ message_id: items[e.n - 1].mail.id, tasks: e.tasks ?? [] }))
 }
 
+// Only the owner may use this: HarbourWalk portal users share the same login system.
+async function isOwner(request: Request): Promise<boolean> {
+  const url = SUPA_URL
+  const anon = SUPA_ANON
+  const auth = request.headers.get('authorization')
+  if (!url || !anon || !auth) return false
+  const res = await fetch(`${url}/rest/v1/rpc/hw_is_owner`, {
+    method: 'POST',
+    headers: { apikey: anon, Authorization: auth, 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  return res.ok && (await res.json()) === true
+}
+
 export async function POST(request: Request) {
   const auth = request.headers.get('authorization') ?? ''
-  if (!SUPA_URL || !SUPA_ANON || !auth) return json({ error: 'unauthorized' }, 401)
-  const who = await fetch(`${SUPA_URL}/auth/v1/user`, { headers: { apikey: SUPA_ANON, Authorization: auth } })
-  if (!who.ok) return json({ error: 'unauthorized' }, 401)
+  if (!(await isOwner(request))) return json({ error: 'unauthorized' }, 401)
   if (!process.env.ANTHROPIC_API_KEY) return json({ error: 'not_configured', missing: 'ANTHROPIC_API_KEY' }, 503)
 
   const body = (await request.json().catch(() => ({}))) as { days?: number; includeSent?: boolean }
