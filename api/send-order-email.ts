@@ -48,12 +48,18 @@ async function rest<T>(request: Request, query: string): Promise<T | null> {
   return res.ok ? ((await res.json()) as T) : null
 }
 
-async function signedIn(request: Request): Promise<boolean> {
+// Only the owner may use this: HarbourWalk portal users share the same login system.
+async function isOwner(request: Request): Promise<boolean> {
   const url = process.env.VITE_SUPABASE_URL
   const anon = process.env.VITE_SUPABASE_ANON_KEY
   const auth = request.headers.get('authorization')
   if (!url || !anon || !auth) return false
-  return (await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: auth } })).ok
+  const res = await fetch(`${url}/rest/v1/rpc/hw_is_owner`, {
+    method: 'POST',
+    headers: { apikey: anon, Authorization: auth, 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  return res.ok && (await res.json()) === true
 }
 
 async function dropboxToken(): Promise<string | null> {
@@ -80,7 +86,7 @@ async function download(token: string, path: string): Promise<Buffer | null> {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 export async function POST(request: Request) {
-  if (!(await signedIn(request))) return json({ error: 'unauthorized' }, 401)
+  if (!(await isOwner(request))) return json({ error: 'unauthorized' }, 401)
   const user = process.env.SMTP_USER
   const pass = process.env.SMTP_PASS
   if (!user || !pass) return json({ error: 'not_configured' }, 503)

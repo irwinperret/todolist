@@ -9,13 +9,18 @@ const json = (body: unknown, status = 200) =>
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' },
   })
 
-async function isSignedIn(request: Request): Promise<boolean> {
+// Only the owner may use this: HarbourWalk portal users share the same login system.
+async function isOwner(request: Request): Promise<boolean> {
   const url = process.env.VITE_SUPABASE_URL
   const anon = process.env.VITE_SUPABASE_ANON_KEY
   const auth = request.headers.get('authorization')
   if (!url || !anon || !auth) return false
-  const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: auth } })
-  return res.ok
+  const res = await fetch(`${url}/rest/v1/rpc/hw_is_owner`, {
+    method: 'POST',
+    headers: { apikey: anon, Authorization: auth, 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  return res.ok && (await res.json()) === true
 }
 
 const ROOT = process.env.DROPBOX_PAGOS_ROOT || '/pering/ijp/mar azul - todo/mar azul. personal/obra/1. Pagos'
@@ -68,7 +73,7 @@ async function accessToken(): Promise<string | null> {
 }
 
 export async function POST(request: Request) {
-  if (!(await isSignedIn(request))) return json({ error: 'unauthorized' }, 401)
+  if (!(await isOwner(request))) return json({ error: 'unauthorized' }, 401)
 
   const params = new URL(request.url).searchParams
   const project = params.get('project') ?? ''

@@ -23,12 +23,18 @@ const FILES: Record<string, { dir: string; name: string }> = {
 const headerJson = (o: unknown) =>
   JSON.stringify(o).replace(/[\u007f-￿]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
 
-async function signedIn(request: Request): Promise<boolean> {
+// Only the owner may use this: HarbourWalk portal users share the same login system.
+async function isOwner(request: Request): Promise<boolean> {
   const url = process.env.VITE_SUPABASE_URL
   const anon = process.env.VITE_SUPABASE_ANON_KEY
   const auth = request.headers.get('authorization')
   if (!url || !anon || !auth) return false
-  return (await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: auth } })).ok
+  const res = await fetch(`${url}/rest/v1/rpc/hw_is_owner`, {
+    method: 'POST',
+    headers: { apikey: anon, Authorization: auth, 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  return res.ok && (await res.json()) === true
 }
 
 async function loadOrder(request: Request, project: string, order: string): Promise<SyncOrder | null> {
@@ -65,7 +71,7 @@ async function download(token: string, path: string): Promise<{ bytes: Uint8Arra
 }
 
 export async function POST(request: Request) {
-  if (!(await signedIn(request))) return json({ error: 'unauthorized' }, 401)
+  if (!(await isOwner(request))) return json({ error: 'unauthorized' }, 401)
   const params = new URL(request.url).searchParams
   const project = params.get('project') ?? ''
   const orderNo = params.get('order') ?? ''
