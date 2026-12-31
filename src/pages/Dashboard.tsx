@@ -332,6 +332,11 @@ export default function Dashboard() {
       : 'Nada por aquí.'
 
   const urgentCount = filtered.filter(urgentGroup).length
+  // Group first (Prioridad alta, then Lo demás); inside each group the existing order is kept.
+  const grouped = useMemo(
+    () => [...filtered.filter(urgentGroup), ...filtered.filter((t) => !urgentGroup(t))],
+    [filtered],
+  )
 
   return (
     <div className="px-4 pt-4 space-y-3">
@@ -474,8 +479,8 @@ export default function Dashboard() {
       )}
 
       <div className="space-y-2">
-        {filtered.map((t, idx) => {
-          const showHeading = urgentCount > 0 && (idx === 0 || urgentGroup(t) !== urgentGroup(filtered[idx - 1]))
+        {grouped.map((t, idx) => {
+          const showHeading = urgentCount > 0 && (idx === 0 || urgentGroup(t) !== urgentGroup(grouped[idx - 1]))
           const person = personById(t.responsible_id)
           const indirectPerson = personById(t.indirect_id)
           const hasContact = Boolean(person?.email || person?.phone)
@@ -489,7 +494,7 @@ export default function Dashboard() {
             <Fragment key={t.id}>
             {showHeading && (
               <p className={`text-[11px] font-medium uppercase tracking-wide text-gray-400 px-1 ${idx > 0 ? 'pt-3' : ''}`}>
-                {urgentGroup(t) ? `Urgente · ${urgentCount}` : `Lo demás · ${filtered.length - urgentCount}`}
+                {urgentGroup(t) ? `Prioridad alta · ${urgentCount}` : `Lo demás · ${filtered.length - urgentCount}`}
               </p>
             )}
             <div
@@ -501,7 +506,12 @@ export default function Dashboard() {
             >
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-2">
                 <div className="min-w-0">
-                  <p className="text-gray-900" dangerouslySetInnerHTML={{ __html: formatRichText(t.title) }} />
+                  {urgent && (
+                    <span className="inline-block mb-1 text-[11px] font-bold tracking-wide rounded-full bg-red-600 text-white px-2 py-0.5">
+                      🔥 URGENTE
+                    </span>
+                  )}
+                  <p className={urgent ? 'text-gray-900 font-bold' : 'text-gray-900'} dangerouslySetInnerHTML={{ __html: formatRichText(t.title) }} />
                   {t.subactivity && (
                     <p className={`text-sm ${urgent ? 'text-gray-800' : 'text-gray-500'}`}>{t.subactivity}</p>
                   )}
