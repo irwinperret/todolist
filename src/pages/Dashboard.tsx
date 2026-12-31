@@ -506,11 +506,6 @@ export default function Dashboard() {
             >
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-2">
                 <div className="min-w-0">
-                  {urgent && (
-                    <span className="inline-block mb-1 text-[11px] font-bold tracking-wide rounded-full bg-red-600 text-white px-2 py-0.5">
-                      🔥 URGENTE
-                    </span>
-                  )}
                   <p className={urgent ? 'text-gray-900 font-bold' : 'text-gray-900'} dangerouslySetInnerHTML={{ __html: formatRichText(t.title) }} />
                   {t.subactivity && (
                     <p className={`text-sm ${urgent ? 'text-gray-800' : 'text-gray-500'}`}>{t.subactivity}</p>
