@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useLookups } from '../lib/useLookups'
 import type { TaskScore } from '../lib/types'
-import { PRIORITY_COLORS, statusPillClass } from '../lib/types'
+import { PRIORITY_COLORS, PRIORITY_FALLBACK, statusPillClass } from '../lib/types'
 import { isOverdue, formatTaskAge } from '../lib/calendar'
 import { getTaskCardStyle } from '../lib/taskCardStyle'
 import { reconcilePostponedTasks } from '../lib/dependencies'
@@ -101,7 +101,7 @@ export default function Periodicas() {
                 <select
                   value={t.priority_id}
                   onChange={(e) => updatePriority(t.id, Number(e.target.value))}
-                  className={`text-xs text-white font-medium rounded-full pl-2 pr-1 py-0.5 border-0 appearance-none ${PRIORITY_COLORS[t.priority_id] ?? 'bg-gray-400'}`}
+                  className={`text-xs font-medium rounded-full pl-2 pr-1 py-0.5 border-0 appearance-none ${PRIORITY_COLORS[t.priority_id] ?? PRIORITY_FALLBACK}`}
                 >
                   {priorities.map((p) => (
                     <option key={p.id} value={p.id}>{p.label}</option>

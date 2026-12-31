@@ -136,24 +136,26 @@ export type MeetingItem = {
   created_at: string
 }
 
+// Only Urgente is a strong color; the rest are soft pastels so it is the one that stands out.
+// Each value carries its own text color.
 export const PRIORITY_COLORS: Record<number, string> = {
-  1: 'bg-red-500',
-  2: 'bg-orange-500',
-  3: 'bg-yellow-500',
-  4: 'bg-blue-400',
-  5: 'bg-gray-400',
+  1: 'bg-red-500 text-white',
+  2: 'bg-orange-100 text-orange-800',
+  3: 'bg-yellow-100 text-yellow-800',
+  4: 'bg-blue-100 text-blue-800',
+  5: 'bg-gray-100 text-gray-600',
 }
+export const PRIORITY_FALLBACK = 'bg-gray-100 text-gray-600'
 
 export const LLAMAR_STATUS_ID = 1
 export const EJECUTAR_STATUS_ID = 2
 
-// The status pill on task cards is amber for everything, except Llamar
-// (status 1) and Ejecutar (status 2), which get a fluorescent yellow so
-// they jump out from the list.
+// Status pills are soft on purpose. Llamar (status 1) and Ejecutar (status 2)
+// get a pale yellow, everything else a quiet neutral.
 export function statusPillClass(statusId: number): string {
   return statusId === LLAMAR_STATUS_ID || statusId === EJECUTAR_STATUS_ID
-    ? 'bg-[#FFFF00] text-black'
-    : 'bg-amber-100 text-amber-800'
+    ? 'bg-yellow-100 text-yellow-800'
+    : 'bg-stone-100 text-stone-600'
 }
 
 // Project chip colors. A project with no saved color automatically gets one

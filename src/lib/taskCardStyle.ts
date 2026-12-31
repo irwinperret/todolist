@@ -6,8 +6,8 @@ import { isOverdue } from './calendar'
 // simpler 3-state version (no orange follow-up highlight, since every task
 // there already has a due date shown in the row). Kept as an option instead
 // of unifying the visuals outright, so this refactor changes no behavior.
-// Urgent (priority 1) cards get a strong red banner, more vivid than the
-// pale red of overdue cards. Completed tasks are left alone.
+// Urgent (priority 1) cards are white with a 4px red bar on the left, so only the
+// bar and the Urgente label carry the color. Completed tasks are left alone.
 export function isUrgentCard(t: TaskScore): boolean {
   return t.priority_id === 1 && t.status_id !== 8
 }
@@ -15,7 +15,7 @@ export function isUrgentCard(t: TaskScore): boolean {
 export function getTaskCardStyle(t: TaskScore, options?: { includeFollowUp?: boolean }): string {
   const includeFollowUp = options?.includeFollowUp ?? true
 
-  if (isUrgentCard(t)) return 'bg-red-200 border-red-500'
+  if (isUrgentCard(t)) return 'bg-white border-gray-200 border-l-4 border-l-red-500'
 
   const overdue = isOverdue(t.due_date, t.status_id)
   if (overdue) return 'bg-red-50 border-red-300'

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useLookups } from '../lib/useLookups'
 import type { Person, TaskScore } from '../lib/types'
-import { PRIORITY_COLORS, statusPillClass } from '../lib/types'
+import { PRIORITY_COLORS, PRIORITY_FALLBACK, statusPillClass } from '../lib/types'
 import { isOverdue, formatTaskAge } from '../lib/calendar'
 import DependencyList from '../components/DependencyList'
 import { getTaskCardStyle, isUrgentCard } from '../lib/taskCardStyle'
@@ -44,7 +44,8 @@ const bumpReturned = (rows: TaskScore[]): TaskScore[] => {
   return out
 }
 
-const priorityGroup = (id: number) => (id <= 2 ? 0 : id === 3 ? 1 : 2)
+// "Urgente" section = Urgente + Muy importante; everything else goes under "Lo demás".
+const urgentGroup = (t: TaskScore) => t.priority_id <= 2
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -330,35 +331,56 @@ export default function Dashboard() {
       ? 'Nada a largo plazo por ahora.'
       : 'Nada por aquí.'
 
+  const urgentCount = filtered.filter(urgentGroup).length
+
   return (
     <div className="px-4 pt-4 space-y-3">
       <AgendaStrip />
 
       <SuggestionsPanel />
 
-      <input
-        type="text"
-        placeholder="Buscar..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-base bg-white"
-      />
-
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
+          <input
+            type="text"
+            placeholder="Buscar..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full border border-gray-300 rounded-lg pl-3 pr-9 py-2 text-base bg-white"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Borrar búsqueda"
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-gray-400 text-lg leading-none"
+            >
+              ×
+            </button>
+          )}
+        </div>
         <button
           onClick={() => setFiltersOpen((v) => !v)}
-          className="flex-1 border border-gray-300 rounded-lg py-2 text-sm bg-white"
+          className="shrink-0 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white"
         >
           Filtros{projectFilter.length + personFilter.length + statusFilter.length > 0 ? ` (${projectFilter.length + personFilter.length + statusFilter.length})` : ''} {filtersOpen ? '▲' : '▼'}
         </button>
         <button
           onClick={openExport}
           disabled={filtered.length === 0}
-          className="border border-green-600 text-green-700 rounded-lg px-4 py-2 text-sm font-medium bg-white disabled:opacity-40"
+          aria-label="Enviar por WhatsApp"
+          title="Enviar por WhatsApp"
+          className="shrink-0 border border-green-600 text-green-700 rounded-lg px-3 py-2 text-sm font-medium bg-white disabled:opacity-40"
         >
-          Enviar por WhatsApp
+          <span className="sm:hidden">WhatsApp</span>
+          <span className="hidden sm:inline">Enviar por WhatsApp</span>
         </button>
       </div>
+      {search.trim() && (
+        <p className="text-xs text-gray-500 -mt-1.5 px-1">
+          {filtered.length === 1 ? '1 resultado' : `${filtered.length} resultados`}
+        </p>
+      )}
 
       <div className="flex gap-1.5">
         <button
@@ -453,7 +475,7 @@ export default function Dashboard() {
 
       <div className="space-y-2">
         {filtered.map((t, idx) => {
-          const startsNewGroup = idx > 0 && priorityGroup(t.priority_id) !== priorityGroup(filtered[idx - 1].priority_id)
+          const showHeading = urgentCount > 0 && (idx === 0 || urgentGroup(t) !== urgentGroup(filtered[idx - 1]))
           const person = personById(t.responsible_id)
           const indirectPerson = personById(t.indirect_id)
           const hasContact = Boolean(person?.email || person?.phone)
@@ -465,7 +487,11 @@ export default function Dashboard() {
 
           return (
             <Fragment key={t.id}>
-            {startsNewGroup && <hr className="border-0 border-t-[3px] border-gray-900 rounded-full my-3" />}
+            {showHeading && (
+              <p className={`text-[11px] font-medium uppercase tracking-wide text-gray-400 px-1 ${idx > 0 ? 'pt-3' : ''}`}>
+                {urgentGroup(t) ? `Urgente · ${urgentCount}` : `Lo demás · ${filtered.length - urgentCount}`}
+              </p>
+            )}
             <div
               onClick={() => {
                 if (isExpanded) navigate(`/task/${t.id}`)
@@ -504,7 +530,7 @@ export default function Dashboard() {
                   <select
                     value={t.priority_id}
                     onChange={(e) => updatePriority(t.id, Number(e.target.value))}
-                    className={`text-xs text-white font-medium rounded-full pl-2 pr-1 py-0.5 border-0 appearance-none ${PRIORITY_COLORS[t.priority_id] ?? 'bg-gray-400'}`}
+                    className={`text-xs font-medium rounded-full pl-2 pr-1 py-0.5 border-0 appearance-none ${PRIORITY_COLORS[t.priority_id] ?? PRIORITY_FALLBACK}`}
                   >
                     {priorities.map((p) => (
                       <option key={p.id} value={p.id}>{p.label}</option>

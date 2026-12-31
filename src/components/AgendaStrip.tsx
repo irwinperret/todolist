@@ -105,20 +105,20 @@ export default function AgendaStrip() {
 
   return (
     <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-      <button onClick={toggle} className="w-full flex items-center justify-between px-3 py-2 text-sm font-medium text-gray-700">
+      <button onClick={toggle} className="w-full flex items-center justify-between px-3 py-1.5 text-sm font-medium text-gray-700">
         <span>📅 Agenda</span>
         <span className="text-xs text-gray-400">{collapsed ? '▼' : '▲'}</span>
       </button>
 
       {!collapsed && (
-        <div className="px-2 pb-2">
-          <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.4fr)] gap-2">
+        <div className="px-2 pb-1.5">
+          <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.4fr)] gap-1.5 items-start">
             {days.map((day, i) => {
               const events = eventsFor(day)
               return (
                 <div
                   key={day.key}
-                  className={`min-w-0 rounded-lg border p-2 ${i === 0 ? 'border-blue-300 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}
+                  className={`min-w-0 rounded-lg border px-1.5 py-1.5 ${i === 0 ? 'border-blue-300 bg-blue-50' : 'border-gray-200 bg-gray-50'}`}
                 >
                   <div className="flex items-start justify-between gap-1">
                     <p className={`text-xs font-semibold uppercase tracking-wide ${i === 0 ? 'text-blue-700' : 'text-gray-600'}`}>
@@ -130,18 +130,17 @@ export default function AgendaStrip() {
                       rel="noopener noreferrer"
                       aria-label={`Abrir la semana del ${day.key} en Google Calendar`}
                       title="Abrir la semana en Google Calendar"
-                      className="shrink-0 -mt-0.5 -mr-0.5 w-6 h-6 flex items-center justify-center rounded-full bg-white border border-gray-300 text-gray-700 text-base leading-none"
+                      className="shrink-0 -mt-0.5 -mr-0.5 w-5 h-5 flex items-center justify-center rounded-full bg-white border border-gray-300 text-gray-700 text-sm leading-none"
                     >
                       +
                     </a>
                   </div>
-                  <p className="text-[11px] text-gray-500 mb-1">
+                  <p className={`text-[11px] text-gray-500 ${events.length === 0 ? '' : 'mb-0.5'}`}>
                     {day.start.toLocaleDateString('es', { day: 'numeric', month: 'short' })}
+                    {events.length === 0 && <span className="text-gray-400"> · Libre</span>}
                   </p>
-                  {events.length === 0 ? (
-                    <p className="text-xs text-gray-400">Libre</p>
-                  ) : (
-                    <ul className="space-y-1.5">
+                  {events.length > 0 && (
+                    <ul className="space-y-1">
                       {events.map((e, j) => {
                         const past = !e.allDay && i === 0 && new Date(e.end) < now
                         return (
@@ -164,14 +163,14 @@ export default function AgendaStrip() {
               onClick={() => setShowAll(true)}
               onKeyDown={(e) => { if (e.key === 'Enter') setShowAll(true) }}
               title="Ver todas las pospuestas"
-              className="min-w-0 rounded-lg border border-amber-200 bg-amber-50 p-2 cursor-pointer"
+              className="min-w-0 rounded-lg border border-amber-200 bg-amber-50 px-1.5 py-1.5 cursor-pointer"
             >
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-800 leading-tight break-words [overflow-wrap:anywhere]">Actividades pospuestas</p>
-              <p className="text-[11px] text-amber-700 mb-1">Próximas 5{postponed.length > 5 ? ` de ${postponed.length}` : ''}</p>
+              <p className="text-[11px] text-amber-700 mb-0.5">Próximas 5{postponed.length > 5 ? ` de ${postponed.length}` : ''}</p>
               {postponed.length === 0 ? (
                 <p className="text-xs text-gray-400">Ninguna</p>
               ) : (
-                <ul className="space-y-1.5">
+                <ul className="space-y-1">
                   {postponed.slice(0, 5).map((t) => (
                     <li key={t.id} className="leading-tight">
                       <span className="block text-[11px] font-medium text-gray-500">
